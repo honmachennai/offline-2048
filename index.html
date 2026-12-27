@@ -5,6 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>私人游戏厅 · 离线四合一</title>
   <meta name="description" content="完全离线、无广告、单文件可玩十年的私人游戏厅，内置 2048、多难度自定义扫雷、即时校验数独、三道具俄罗斯方块，支持暖纸色与护眼暗夜色切换。" />
+  <meta name="theme-color" id="meta-theme-color" content="#faf7f0" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="私人游戏厅" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
   <style>
     *, *::before, *::after {
       box-sizing: border-box;
@@ -1137,6 +1145,10 @@
         </button>
       </div>
 
+      <button type="button" class="btn btn-primary" id="btn-install-app" style="display:none;width:100%;height:44px;font-size:15px;">
+        把“私人游戏厅”添加到手机桌面
+      </button>
+
       <div class="lobby-note">
         所有分数、残局和护眼配色都会自动保存在你自己手里，随时切回大厅也不丢进度。
       </div>
@@ -1427,6 +1439,8 @@
       function applyTheme(theme, persist) {
         var finalTheme = theme === 'dark' ? 'dark' : 'light';
         document.documentElement.setAttribute('data-theme', finalTheme);
+        var metaTheme = document.getElementById('meta-theme-color');
+        if (metaTheme) metaTheme.setAttribute('content', finalTheme === 'dark' ? '#181614' : '#faf7f0');
         themeButtons.forEach(function (btn) {
           btn.innerHTML = finalTheme === 'dark' ? SUN_SVG : MOON_SVG;
           btn.title = finalTheme === 'dark' ? '切换回经典暖纸色' : '切换为护眼暗夜色';
@@ -3263,6 +3277,38 @@
       /* 启动初始化 */
       applyTheme(safeGet(STORAGE_THEME_KEY) === 'dark' ? 'dark' : 'light', false);
       refreshLobbyStats();
+
+      /* 离线缓存与“添加到手机桌面”一键触发（仅在网页地址打开时生效，本地单文件直接跳过不报错） */
+      var deferredPrompt = null;
+      var btnInstall = document.getElementById('btn-install-app');
+
+      window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        deferredPrompt = e;
+        if (btnInstall) btnInstall.style.display = 'inline-flex';
+      });
+
+      if (btnInstall) {
+        btnInstall.addEventListener('click', function () {
+          if (!deferredPrompt) return;
+          deferredPrompt.prompt();
+          deferredPrompt.userChoice.then(function () {
+            deferredPrompt = null;
+            btnInstall.style.display = 'none';
+          }).catch(function () {});
+        });
+      }
+
+      window.addEventListener('appinstalled', function () {
+        deferredPrompt = null;
+        if (btnInstall) btnInstall.style.display = 'none';
+      });
+
+      if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('./sw.js').catch(function () {});
+        });
+      }
     })();
   </script>
 </body>
