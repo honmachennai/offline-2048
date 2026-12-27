@@ -1,0 +1,1352 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>2048 · 私人离线版</title>
+  <meta name="description" content="完全离线、无广告、自动保存进度的经典 2048 单文件小游戏，支持暖纸色与护眼暗夜色切换。" />
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root,
+    [data-theme="light"] {
+      --bg-page: #faf7f0;
+      --bg-page-glow: radial-gradient(circle at 50% 0%, #fffdf8 0%, #f5efe2 100%);
+      --text-main: #5c5146;
+      --text-strong: #463c33;
+      --text-muted: #8c7f72;
+
+      --card-bg: #ede5d8;
+      --card-border: rgba(119, 110, 101, 0.14);
+      --score-label: #7f7265;
+      --score-value: #463c33;
+      --score-delta: #d96b27;
+
+      --btn-bg: #8f7a66;
+      --btn-bg-hover: #7f6b58;
+      --btn-text: #fdfaf5;
+      --btn-secondary-bg: #e7dfd2;
+      --btn-secondary-hover: #dcd1c0;
+      --btn-secondary-text: #5c5146;
+      --btn-disabled-opacity: 0.42;
+
+      --board-bg: #bbada0;
+      --board-shadow: 0 10px 28px rgba(92, 81, 70, 0.14), inset 0 2px 4px rgba(70, 60, 51, 0.08);
+      --cell-bg: rgba(238, 228, 218, 0.45);
+
+      --overlay-bg: rgba(250, 247, 240, 0.86);
+      --overlay-card: #fffdf8;
+      --overlay-shadow: 0 14px 36px rgba(70, 60, 51, 0.18);
+
+      --tile-2-bg: #eee4da;      --tile-2-fg: #6b6157;
+      --tile-4-bg: #ede0c8;      --tile-4-fg: #6b6157;
+      --tile-8-bg: #f2b179;      --tile-8-fg: #fffaf4;
+      --tile-16-bg: #f59563;     --tile-16-fg: #fffaf4;
+      --tile-32-bg: #f67c5f;     --tile-32-fg: #fffaf4;
+      --tile-64-bg: #f65e3b;     --tile-64-fg: #fffaf4;
+      --tile-128-bg: #edcf72;    --tile-128-fg: #fffdf7;
+      --tile-256-bg: #edcc61;    --tile-256-fg: #fffdf7;
+      --tile-512-bg: #edc850;    --tile-512-fg: #fffdf7;
+      --tile-1024-bg: #edc53f;   --tile-1024-fg: #fffdf7;
+      --tile-2048-bg: #edc22e;   --tile-2048-fg: #fffdf7;
+      --tile-super-bg: #3c3a32;  --tile-super-fg: #f7e4a3;
+
+      --tile-shadow: 0 2px 6px rgba(70, 60, 51, 0.14), inset 0 -2px 0 rgba(0, 0, 0, 0.08);
+      --tile-glow-2048: 0 0 24px rgba(237, 194, 46, 0.52), inset 0 -2px 0 rgba(0, 0, 0, 0.1);
+    }
+
+    [data-theme="dark"] {
+      --bg-page: #181614;
+      --bg-page-glow: radial-gradient(circle at 50% 0%, #23201c 0%, #151311 100%);
+      --text-main: #d8cfc3;
+      --text-strong: #f2ebe1;
+      --text-muted: #988e82;
+
+      --card-bg: #26231f;
+      --card-border: rgba(242, 235, 225, 0.08);
+      --score-label: #9e9386;
+      --score-value: #f2ebe1;
+      --score-delta: #e8a45a;
+
+      --btn-bg: #a86c3b;
+      --btn-bg-hover: #bb7b47;
+      --btn-text: #fff9f2;
+      --btn-secondary-bg: #2a2622;
+      --btn-secondary-hover: #35302b;
+      --btn-secondary-text: #e0d7cb;
+      --btn-disabled-opacity: 0.35;
+
+      --board-bg: #26231f;
+      --board-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), inset 0 2px 5px rgba(0, 0, 0, 0.3);
+      --cell-bg: #332f2a;
+
+      --overlay-bg: rgba(22, 20, 18, 0.84);
+      --overlay-card: #26231f;
+      --overlay-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+
+      --tile-2-bg: #3f3b35;      --tile-2-fg: #e8e0d5;
+      --tile-4-bg: #4f483e;      --tile-4-fg: #f3ece2;
+      --tile-8-bg: #9f6537;      --tile-8-fg: #fff8f0;
+      --tile-16-bg: #b35a30;     --tile-16-fg: #fff8f0;
+      --tile-32-bg: #ba4b39;     --tile-32-fg: #fff8f0;
+      --tile-64-bg: #c13d2e;     --tile-64-fg: #fff8f0;
+      --tile-128-bg: #a88631;    --tile-128-fg: #fffbf0;
+      --tile-256-bg: #b8912a;    --tile-256-fg: #fffbf0;
+      --tile-512-bg: #c69a22;    --tile-512-fg: #fffbf0;
+      --tile-1024-bg: #d19f19;   --tile-1024-fg: #fffbf0;
+      --tile-2048-bg: #dfa812;   --tile-2048-fg: #fffdf5;
+      --tile-super-bg: #2a6354;  --tile-super-fg: #ecfff8;
+
+      --tile-shadow: 0 3px 8px rgba(0, 0, 0, 0.32), inset 0 -2px 0 rgba(0, 0, 0, 0.22);
+      --tile-glow-2048: 0 0 22px rgba(223, 168, 18, 0.36), inset 0 -2px 0 rgba(0, 0, 0, 0.22);
+    }
+
+    html, body {
+      min-height: 100%;
+      background-color: var(--bg-page);
+      background-image: var(--bg-page-glow);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB",
+        "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.22s ease, color 0.22s ease;
+    }
+
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: clamp(14px, 3.5vw, 28px) clamp(12px, 3vw, 20px);
+    }
+
+    .app {
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* 顶部标题与分数栏 */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .brand h1 {
+      font-size: clamp(2rem, 8.5vw, 2.75rem);
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -0.02em;
+      color: var(--text-strong);
+      transition: color 0.22s ease;
+    }
+
+    .brand p {
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.35;
+    }
+
+    .scores {
+      display: flex;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .score-box {
+      position: relative;
+      min-width: 82px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      text-align: center;
+      transition: background-color 0.22s ease, border-color 0.22s ease;
+    }
+
+    .score-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--score-label);
+      margin-bottom: 2px;
+    }
+
+    .score-value {
+      display: block;
+      font-size: 20px;
+      font-weight: 800;
+      line-height: 1.15;
+      color: var(--score-value);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .score-delta {
+      position: absolute;
+      left: 50%;
+      top: 10px;
+      transform: translateX(-50%);
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--score-delta);
+      pointer-events: none;
+      animation: float-up 0.65s ease-out forwards;
+      font-variant-numeric: tabular-nums;
+    }
+
+    @keyframes float-up {
+      0% {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(-50%, -32px);
+      }
+    }
+
+    /* 操作按钮栏 */
+    .controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .controls-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 40px;
+      padding: 0 14px;
+      border-radius: 11px;
+      border: 1px solid var(--card-border);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.16s ease, transform 0.1s ease, opacity 0.16s ease, border-color 0.22s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+
+    .btn:disabled {
+      opacity: var(--btn-disabled-opacity);
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--btn-bg);
+      color: var(--btn-text);
+      border-color: transparent;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--btn-bg-hover);
+    }
+
+    .btn-secondary {
+      background: var(--btn-secondary-bg);
+      color: var(--btn-secondary-text);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--btn-secondary-hover);
+    }
+
+    .btn-icon {
+      width: 40px;
+      padding: 0;
+      flex-shrink: 0;
+    }
+
+    .btn svg {
+      width: 17px;
+      height: 17px;
+      flex-shrink: 0;
+    }
+
+    /* 棋盘主体 */
+    .board-wrap {
+      --gap: clamp(8px, 2.5vw, 12px);
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 16px;
+      background: var(--board-bg);
+      box-shadow: var(--board-shadow);
+      padding: var(--gap);
+      touch-action: none;
+      overscroll-behavior: contain;
+      transition: background-color 0.22s ease, box-shadow 0.22s ease;
+      outline: none;
+    }
+
+    .grid-bg {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      grid-template-rows: repeat(4, 1fr);
+      gap: var(--gap);
+    }
+
+    .grid-cell {
+      border-radius: 10px;
+      background: var(--cell-bg);
+      transition: background-color 0.22s ease;
+    }
+
+    .tiles-layer {
+      position: absolute;
+      inset: var(--gap);
+      pointer-events: none;
+    }
+
+    .tile {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: calc((100% - 3 * var(--gap)) / 4);
+      height: calc((100% - 3 * var(--gap)) / 4);
+      transform: translate(
+        calc(var(--col) * 100% + var(--col) * var(--gap)),
+        calc(var(--row) * 100% + var(--row) * var(--gap))
+      );
+      transition: transform 115ms cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+      z-index: 2;
+    }
+
+    .tile.tile-merging-out {
+      z-index: 1;
+    }
+
+    .tile.tile-merged-top {
+      z-index: 3;
+    }
+
+    .tile-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+      box-shadow: var(--tile-shadow);
+      transition: background-color 0.18s ease, color 0.18s ease;
+    }
+
+    .tile.is-new .tile-inner {
+      animation: tile-appear 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .tile.is-merged .tile-inner {
+      animation: tile-pop 190ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    @keyframes tile-appear {
+      0% {
+        opacity: 0;
+        transform: scale(0.35);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    @keyframes tile-pop {
+      0% {
+        transform: scale(0.86);
+      }
+      55% {
+        transform: scale(1.1);
+      }
+      100% {
+        transform: scale(1);
+      }
+    }
+
+    /* 方块数字颜色与字号 */
+    .tile-v-2 .tile-inner    { background: var(--tile-2-bg);    color: var(--tile-2-fg);    font-size: clamp(1.7rem, 7.6vw, 2.55rem); }
+    .tile-v-4 .tile-inner    { background: var(--tile-4-bg);    color: var(--tile-4-fg);    font-size: clamp(1.7rem, 7.6vw, 2.55rem); }
+    .tile-v-8 .tile-inner    { background: var(--tile-8-bg);    color: var(--tile-8-fg);    font-size: clamp(1.7rem, 7.6vw, 2.55rem); }
+    .tile-v-16 .tile-inner   { background: var(--tile-16-bg);   color: var(--tile-16-fg);   font-size: clamp(1.6rem, 7.2vw, 2.4rem); }
+    .tile-v-32 .tile-inner   { background: var(--tile-32-bg);   color: var(--tile-32-fg);   font-size: clamp(1.6rem, 7.2vw, 2.4rem); }
+    .tile-v-64 .tile-inner   { background: var(--tile-64-bg);   color: var(--tile-64-fg);   font-size: clamp(1.6rem, 7.2vw, 2.4rem); }
+    .tile-v-128 .tile-inner  { background: var(--tile-128-bg);  color: var(--tile-128-fg);  font-size: clamp(1.4rem, 6.2vw, 2.1rem); }
+    .tile-v-256 .tile-inner  { background: var(--tile-256-bg);  color: var(--tile-256-fg);  font-size: clamp(1.4rem, 6.2vw, 2.1rem); }
+    .tile-v-512 .tile-inner  { background: var(--tile-512-bg);  color: var(--tile-512-fg);  font-size: clamp(1.4rem, 6.2vw, 2.1rem); }
+    .tile-v-1024 .tile-inner { background: var(--tile-1024-bg); color: var(--tile-1024-fg); font-size: clamp(1.1rem, 4.9vw, 1.68rem); }
+    .tile-v-2048 .tile-inner {
+      background: var(--tile-2048-bg);
+      color: var(--tile-2048-fg);
+      font-size: clamp(1.1rem, 4.9vw, 1.68rem);
+      box-shadow: var(--tile-glow-2048);
+    }
+    .tile-v-super .tile-inner {
+      background: var(--tile-super-bg);
+      color: var(--tile-super-fg);
+      font-size: clamp(0.95rem, 4.2vw, 1.45rem);
+    }
+
+    /* 棋盘内遮罩提示层（胜利 / 结束 / 重开确认） */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      border-radius: 16px;
+      background: var(--overlay-bg);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 10;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .overlay.is-visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .overlay-card {
+      width: 100%;
+      max-width: 300px;
+      background: var(--overlay-card);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 22px 20px;
+      text-align: center;
+      box-shadow: var(--overlay-shadow);
+      transform: translateY(6px) scale(0.97);
+      transition: transform 0.2s ease;
+    }
+
+    .overlay.is-visible .overlay-card {
+      transform: translateY(0) scale(1);
+    }
+
+    .overlay-title {
+      font-size: 21px;
+      font-weight: 800;
+      color: var(--text-strong);
+      margin-bottom: 8px;
+    }
+
+    .overlay-desc {
+      font-size: 14px;
+      line-height: 1.55;
+      color: var(--text-muted);
+      margin-bottom: 18px;
+    }
+
+    .overlay-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .overlay-actions .btn {
+      flex: 1 1 112px;
+    }
+
+    /* 底部极简提示 */
+    .footer-hint {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--text-muted);
+      padding: 0 2px;
+      flex-wrap: wrap;
+    }
+
+    .status-toast {
+      font-size: 12px;
+      color: var(--text-muted);
+      min-height: 18px;
+      transition: opacity 0.2s ease;
+    }
+
+    @media (max-width: 380px) {
+      .score-box {
+        min-width: 72px;
+        padding: 7px 9px;
+      }
+      .score-value {
+        font-size: 18px;
+      }
+      .btn {
+        height: 38px;
+        padding: 0 11px;
+        font-size: 13px;
+      }
+      .btn-icon {
+        width: 38px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .tile, .tile-inner, .overlay, .overlay-card {
+        transition: none !important;
+        animation: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app" aria-label="2048 离线小游戏">
+    <header class="top-bar">
+      <div class="brand">
+        <h1>2048</h1>
+        <p>合并相同数字，冲向 2048</p>
+      </div>
+      <div class="scores" aria-live="polite">
+        <div class="score-box" id="score-box">
+          <span class="score-label">当前分数</span>
+          <span class="score-value" id="score-value">0</span>
+        </div>
+        <div class="score-box">
+          <span class="score-label">历史最高</span>
+          <span class="score-value" id="best-value">0</span>
+        </div>
+      </div>
+    </header>
+
+    <section class="controls" aria-label="游戏操作">
+      <div class="controls-left">
+        <button type="button" class="btn btn-secondary" id="btn-undo" disabled aria-label="退回上一步">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 14L4 9l5-5" />
+            <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+          </svg>
+          <span>退回一步</span>
+        </button>
+        <button type="button" class="btn btn-primary" id="btn-restart" aria-label="重新开始一局">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+            <path d="M21 3v6h-6" />
+          </svg>
+          <span>重新开始</span>
+        </button>
+      </div>
+
+      <button type="button" class="btn btn-secondary btn-icon" id="btn-theme" title="切换护眼暗夜色" aria-label="切换白天或夜晚护眼配色">
+        <svg id="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+        </svg>
+        <svg id="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="display:none;" aria-hidden="true">
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+        </svg>
+      </button>
+    </section>
+
+    <section class="board-wrap" id="board" tabindex="0" aria-label="四排四列游戏棋盘">
+      <div class="grid-bg" aria-hidden="true">
+        <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div>
+        <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div>
+        <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div>
+        <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div>
+      </div>
+
+      <div class="tiles-layer" id="tiles-layer"></div>
+
+      <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="overlay-title">
+        <div class="overlay-card">
+          <div class="overlay-title" id="overlay-title"></div>
+          <div class="overlay-desc" id="overlay-desc"></div>
+          <div class="overlay-actions" id="overlay-actions"></div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer-hint">
+      <span>电脑按方向键，手机直接滑动方块</span>
+      <span class="status-toast" id="status-toast">进度自动保存</span>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var SIZE = 4;
+      var STORAGE_STATE_KEY = 'private_2048_state_v1';
+      var STORAGE_THEME_KEY = 'private_2048_theme_v1';
+
+      var boardEl = document.getElementById('board');
+      var tilesLayerEl = document.getElementById('tiles-layer');
+      var scoreBoxEl = document.getElementById('score-box');
+      var scoreValueEl = document.getElementById('score-value');
+      var bestValueEl = document.getElementById('best-value');
+      var btnUndo = document.getElementById('btn-undo');
+      var btnRestart = document.getElementById('btn-restart');
+      var btnTheme = document.getElementById('btn-theme');
+      var iconMoon = document.getElementById('icon-moon');
+      var iconSun = document.getElementById('icon-sun');
+      var overlayEl = document.getElementById('overlay');
+      var overlayTitleEl = document.getElementById('overlay-title');
+      var overlayDescEl = document.getElementById('overlay-desc');
+      var overlayActionsEl = document.getElementById('overlay-actions');
+      var statusToastEl = document.getElementById('status-toast');
+
+      var nextTileId = 1;
+      var tileDomMap = new Map();
+      var cleanupTimer = null;
+      var toastTimer = null;
+      var activeModal = null; // null | 'confirm-restart' | 'win' | 'gameover'
+
+      var state = {
+        grid: createEmptyGrid(),
+        score: 0,
+        bestScore: 0,
+        won: false,
+        keepPlaying: false,
+        moveCount: 0,
+        undoSnapshot: null
+      };
+
+      /* ---------- 安全本地存储 ---------- */
+      function safeGet(key) {
+        try {
+          return window.localStorage.getItem(key);
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function safeSet(key, val) {
+        try {
+          window.localStorage.setItem(key, val);
+        } catch (e) {
+          // 某些隐私模式禁用本地存储时静默降级，不影响游玩
+        }
+      }
+
+      function createEmptyGrid() {
+        var g = [];
+        for (var r = 0; r < SIZE; r++) {
+          g.push([null, null, null, null]);
+        }
+        return g;
+      }
+
+      function serializeGrid(grid) {
+        return grid.map(function (row) {
+          return row.map(function (tile) {
+            return tile ? tile.value : 0;
+          });
+        });
+      }
+
+      function deserializeGrid(values) {
+        var g = createEmptyGrid();
+        for (var r = 0; r < SIZE; r++) {
+          for (var c = 0; c < SIZE; c++) {
+            var v = values[r][c];
+            if (typeof v === 'number' && v >= 2 && (v & (v - 1)) === 0) {
+              g[r][c] = { id: nextTileId++, value: v, row: r, col: c };
+            }
+          }
+        }
+        return g;
+      }
+
+      function isValidValueMatrix(m) {
+        if (!Array.isArray(m) || m.length !== SIZE) return false;
+        for (var r = 0; r < SIZE; r++) {
+          if (!Array.isArray(m[r]) || m[r].length !== SIZE) return false;
+          for (var c = 0; c < SIZE; c++) {
+            var v = m[r][c];
+            if (typeof v !== 'number' || v < 0) return false;
+          }
+        }
+        return true;
+      }
+
+      function saveState() {
+        var payload = {
+          grid: serializeGrid(state.grid),
+          score: state.score,
+          bestScore: state.bestScore,
+          won: state.won,
+          keepPlaying: state.keepPlaying,
+          moveCount: state.moveCount,
+          undoSnapshot: state.undoSnapshot
+        };
+        safeSet(STORAGE_STATE_KEY, JSON.stringify(payload));
+      }
+
+      function loadState() {
+        var raw = safeGet(STORAGE_STATE_KEY);
+        if (!raw) return false;
+        try {
+          var data = JSON.parse(raw);
+          if (!data || !isValidValueMatrix(data.grid)) return false;
+
+          var nonEmpty = 0;
+          for (var r = 0; r < SIZE; r++) {
+            for (var c = 0; c < SIZE; c++) {
+              if (data.grid[r][c] > 0) nonEmpty++;
+            }
+          }
+          if (nonEmpty === 0) return false;
+
+          state.grid = deserializeGrid(data.grid);
+          state.score = typeof data.score === 'number' && data.score >= 0 ? data.score : 0;
+          state.bestScore = typeof data.bestScore === 'number' && data.bestScore >= state.score
+            ? data.bestScore
+            : state.score;
+          state.won = Boolean(data.won);
+          state.keepPlaying = Boolean(data.keepPlaying);
+          state.moveCount = typeof data.moveCount === 'number' && data.moveCount >= 0 ? data.moveCount : 0;
+          state.undoSnapshot =
+            data.undoSnapshot && isValidValueMatrix(data.undoSnapshot.grid)
+              ? data.undoSnapshot
+              : null;
+          return true;
+        } catch (e) {
+          return false;
+        }
+      }
+
+      /* ---------- 护眼配色切换 ---------- */
+      function applyTheme(theme, persist) {
+        var finalTheme = theme === 'dark' ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', finalTheme);
+        if (finalTheme === 'dark') {
+          iconMoon.style.display = 'none';
+          iconSun.style.display = 'block';
+          btnTheme.title = '切换回经典暖纸色';
+          btnTheme.setAttribute('aria-label', '切换回经典暖纸色');
+        } else {
+          iconMoon.style.display = 'block';
+          iconSun.style.display = 'none';
+          btnTheme.title = '切换为护眼暗夜色';
+          btnTheme.setAttribute('aria-label', '切换为护眼暗夜色');
+        }
+        if (persist) {
+          safeSet(STORAGE_THEME_KEY, finalTheme);
+        }
+      }
+
+      function initTheme() {
+        var saved = safeGet(STORAGE_THEME_KEY);
+        applyTheme(saved === 'dark' ? 'dark' : 'light', false);
+      }
+
+      /* ---------- 提示气泡 ---------- */
+      function showToast(text) {
+        statusToastEl.textContent = text;
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          statusToastEl.textContent = '进度自动保存';
+        }, 1800);
+      }
+
+      /* ---------- 弹窗管理 ---------- */
+      function hideModal() {
+        activeModal = null;
+        overlayEl.classList.remove('is-visible');
+      }
+
+      function showModal(kind, title, desc, buttons) {
+        activeModal = kind;
+        overlayTitleEl.textContent = title;
+        overlayDescEl.textContent = desc;
+        overlayActionsEl.innerHTML = '';
+
+        buttons.forEach(function (cfg) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'btn ' + (cfg.primary ? 'btn-primary' : 'btn-secondary');
+          btn.textContent = cfg.label;
+          btn.addEventListener('click', cfg.onClick);
+          overlayActionsEl.appendChild(btn);
+        });
+
+        overlayEl.classList.add('is-visible');
+      }
+
+      function showRestartConfirm() {
+        showModal(
+          'confirm-restart',
+          '确定重新开始吗？',
+          '这一局的进度会被清空，历史最高分还会帮你留着。',
+          [
+            {
+              label: '先继续玩',
+              primary: false,
+              onClick: function () {
+                hideModal();
+                boardEl.focus();
+              }
+            },
+            {
+              label: '确定重开',
+              primary: true,
+              onClick: function () {
+                startNewGame();
+                showToast('已开新局');
+              }
+            }
+          ]
+        );
+      }
+
+      function showWinModal() {
+        showModal(
+          'win',
+          '太棒了！拼出 2048 啦！',
+          '你可以见好就收，也可以继续往上合成 4096、8192。',
+          [
+            {
+              label: '继续冲高分',
+              primary: true,
+              onClick: function () {
+                state.keepPlaying = true;
+                saveState();
+                hideModal();
+                boardEl.focus();
+                showToast('继续挑战！');
+              }
+            },
+            {
+              label: '重新开一局',
+              primary: false,
+              onClick: function () {
+                startNewGame();
+              }
+            }
+          ]
+        );
+      }
+
+      function showGameOverModal() {
+        var btns = [];
+        if (state.undoSnapshot) {
+          btns.push({
+            label: '退回上一步',
+            primary: false,
+            onClick: function () {
+              performUndo();
+            }
+          });
+        }
+        btns.push({
+          label: '再来一局',
+          primary: true,
+          onClick: function () {
+            startNewGame();
+          }
+        });
+
+        showModal(
+          'gameover',
+          '这一局没路可走啦',
+          state.undoSnapshot
+            ? '本局得分 ' + state.score + ' 分，可以退回上一步看看有没有救，或者直接再来一局。'
+            : '本局得分 ' + state.score + ' 分，休息一下再来一局吧！',
+          btns
+        );
+      }
+
+      /* ---------- 核心游戏逻辑 ---------- */
+      function getEmptyCells(grid) {
+        var list = [];
+        for (var r = 0; r < SIZE; r++) {
+          for (var c = 0; c < SIZE; c++) {
+            if (!grid[r][c]) list.push({ r: r, c: c });
+          }
+        }
+        return list;
+      }
+
+      function spawnRandomTile(grid) {
+        var empty = getEmptyCells(grid);
+        if (empty.length === 0) return null;
+        var pick = empty[Math.floor(Math.random() * empty.length)];
+        var value = Math.random() < 0.9 ? 2 : 4;
+        var tile = { id: nextTileId++, value: value, row: pick.r, col: pick.c, isNew: true };
+        grid[pick.r][pick.c] = tile;
+        return tile;
+      }
+
+      function hasAvailableMoves(grid) {
+        for (var r = 0; r < SIZE; r++) {
+          for (var c = 0; c < SIZE; c++) {
+            var cur = grid[r][c];
+            if (!cur) return true;
+            if (r + 1 < SIZE && grid[r + 1][c] && grid[r + 1][c].value === cur.value) return true;
+            if (c + 1 < SIZE && grid[r][c + 1] && grid[r][c + 1].value === cur.value) return true;
+          }
+        }
+        return false;
+      }
+
+      function getTileClass(value) {
+        return value <= 2048 ? 'tile-v-' + value : 'tile-v-super';
+      }
+
+      function createTileElement(tile) {
+        var el = document.createElement('div');
+        el.className = 'tile ' + getTileClass(tile.value);
+        el.style.setProperty('--row', tile.row);
+        el.style.setProperty('--col', tile.col);
+
+        var inner = document.createElement('div');
+        inner.className = 'tile-inner';
+        inner.textContent = String(tile.value);
+        el.appendChild(inner);
+        return el;
+      }
+
+      function updateScoresUI(gained) {
+        scoreValueEl.textContent = String(state.score);
+        bestValueEl.textContent = String(state.bestScore);
+        btnUndo.disabled = !state.undoSnapshot;
+
+        if (gained > 0) {
+          var delta = document.createElement('span');
+          delta.className = 'score-delta';
+          delta.textContent = '+' + gained;
+          scoreBoxEl.appendChild(delta);
+          setTimeout(function () {
+            if (delta.parentNode) delta.parentNode.removeChild(delta);
+          }, 700);
+        }
+      }
+
+      function clearAllTileDom() {
+        if (cleanupTimer) {
+          clearTimeout(cleanupTimer);
+          cleanupTimer = null;
+        }
+        tilesLayerEl.innerHTML = '';
+        tileDomMap.clear();
+      }
+
+      function renderFullBoard(animateNew) {
+        clearAllTileDom();
+        for (var r = 0; r < SIZE; r++) {
+          for (var c = 0; c < SIZE; c++) {
+            var tile = state.grid[r][c];
+            if (!tile) continue;
+            var el = createTileElement(tile);
+            if (animateNew) el.classList.add('is-new');
+            tilesLayerEl.appendChild(el);
+            tileDomMap.set(tile.id, el);
+          }
+        }
+        updateScoresUI(0);
+      }
+
+      function flushPendingRemovals() {
+        if (cleanupTimer) {
+          clearTimeout(cleanupTimer);
+          cleanupTimer = null;
+        }
+        var stale = tilesLayerEl.querySelectorAll('.tile-merging-out');
+        for (var i = 0; i < stale.length; i++) {
+          if (stale[i].parentNode) stale[i].parentNode.removeChild(stale[i]);
+        }
+      }
+
+      function move(direction) {
+        if (activeModal) return;
+
+        flushPendingRemovals();
+
+        // 备份当前状态用于“退回上一步”
+        var preSnapshot = {
+          grid: serializeGrid(state.grid),
+          score: state.score,
+          bestScore: state.bestScore,
+          won: state.won,
+          keepPlaying: state.keepPlaying,
+          moveCount: state.moveCount
+        };
+
+        var moved = false;
+        var scoreGained = 0;
+        var justWon = false;
+        var nextGrid = createEmptyGrid();
+        var mergedPairs = []; // { a, b, result, targetR, targetC }
+        var survivedTiles = [];
+
+        function getLineCoords(index) {
+          var coords = [];
+          for (var step = 0; step < SIZE; step++) {
+            if (direction === 'left') coords.push({ r: index, c: step });
+            else if (direction === 'right') coords.push({ r: index, c: SIZE - 1 - step });
+            else if (direction === 'up') coords.push({ r: step, c: index });
+            else if (direction === 'down') coords.push({ r: SIZE - 1 - step, c: index });
+          }
+          return coords;
+        }
+
+        for (var lineIdx = 0; lineIdx < SIZE; lineIdx++) {
+          var coords = getLineCoords(lineIdx);
+          var lineTiles = [];
+          for (var i = 0; i < SIZE; i++) {
+            var t = state.grid[coords[i].r][coords[i].c];
+            if (t) lineTiles.push(t);
+          }
+
+          var writeIdx = 0;
+          var readIdx = 0;
+          while (readIdx < lineTiles.length) {
+            var target = coords[writeIdx];
+            var current = lineTiles[readIdx];
+            var next = readIdx + 1 < lineTiles.length ? lineTiles[readIdx + 1] : null;
+
+            if (next && current.value === next.value) {
+              var newValue = current.value * 2;
+              var mergedTile = {
+                id: nextTileId++,
+                value: newValue,
+                row: target.r,
+                col: target.c,
+                isMerged: true
+              };
+              nextGrid[target.r][target.c] = mergedTile;
+              mergedPairs.push({
+                a: current,
+                b: next,
+                result: mergedTile,
+                targetR: target.r,
+                targetC: target.c
+              });
+              scoreGained += newValue;
+              moved = true;
+              if (newValue === 2048 && !state.won) {
+                justWon = true;
+              }
+              readIdx += 2;
+            } else {
+              if (current.row !== target.r || current.col !== target.c) {
+                moved = true;
+              }
+              current.row = target.r;
+              current.col = target.c;
+              nextGrid[target.r][target.c] = current;
+              survivedTiles.push(current);
+              readIdx += 1;
+            }
+            writeIdx += 1;
+          }
+        }
+
+        if (!moved) return;
+
+        // 提交状态
+        state.grid = nextGrid;
+        state.score += scoreGained;
+        if (state.score > state.bestScore) {
+          state.bestScore = state.score;
+        }
+        state.moveCount += 1;
+        state.undoSnapshot = preSnapshot;
+        if (justWon) {
+          state.won = true;
+        }
+
+        var spawned = spawnRandomTile(state.grid);
+        saveState();
+
+        // 1) 让移动的旧方块平滑滑到新位置
+        survivedTiles.forEach(function (tile) {
+          var el = tileDomMap.get(tile.id);
+          if (el) {
+            el.classList.remove('is-new', 'is-merged', 'tile-merged-top');
+            el.style.setProperty('--row', tile.row);
+            el.style.setProperty('--col', tile.col);
+          } else {
+            var created = createTileElement(tile);
+            tilesLayerEl.appendChild(created);
+            tileDomMap.set(tile.id, created);
+          }
+        });
+
+        // 2) 让被合并的两个旧方块滑向目标格，同时在目标格生成合并后的新方块
+        var removingEls = [];
+        mergedPairs.forEach(function (pair) {
+          [pair.a, pair.b].forEach(function (src) {
+            var srcEl = tileDomMap.get(src.id);
+            if (srcEl) {
+              srcEl.classList.remove('is-new', 'is-merged', 'tile-merged-top');
+              srcEl.classList.add('tile-merging-out');
+              srcEl.style.setProperty('--row', pair.targetR);
+              srcEl.style.setProperty('--col', pair.targetC);
+              tileDomMap.delete(src.id);
+              removingEls.push(srcEl);
+            }
+          });
+
+          var mergedEl = createTileElement(pair.result);
+          mergedEl.classList.add('is-merged', 'tile-merged-top');
+          tilesLayerEl.appendChild(mergedEl);
+          tileDomMap.set(pair.result.id, mergedEl);
+        });
+
+        // 3) 渲染新冒出的数字方块
+        if (spawned) {
+          var spawnEl = createTileElement(spawned);
+          spawnEl.classList.add('is-new');
+          tilesLayerEl.appendChild(spawnEl);
+          tileDomMap.set(spawned.id, spawnEl);
+        }
+
+        // 动画结束后清理被吞并的旧节点
+        if (removingEls.length > 0) {
+          cleanupTimer = setTimeout(function () {
+            removingEls.forEach(function (el) {
+              if (el.parentNode) el.parentNode.removeChild(el);
+            });
+            cleanupTimer = null;
+          }, 135);
+        }
+
+        updateScoresUI(scoreGained);
+
+        // 检查胜利或无路可走
+        if (justWon && !state.keepPlaying) {
+          setTimeout(function () {
+            showWinModal();
+          }, 180);
+        } else if (!hasAvailableMoves(state.grid)) {
+          setTimeout(function () {
+            showGameOverModal();
+          }, 220);
+        }
+      }
+
+      function performUndo() {
+        if (!state.undoSnapshot) return;
+        var snap = state.undoSnapshot;
+        state.grid = deserializeGrid(snap.grid);
+        state.score = snap.score;
+        if (typeof snap.bestScore === 'number') {
+          state.bestScore = snap.bestScore;
+        }
+        state.won = Boolean(snap.won);
+        state.keepPlaying = Boolean(snap.keepPlaying);
+        state.moveCount = typeof snap.moveCount === 'number' ? snap.moveCount : 0;
+        state.undoSnapshot = null; // 只允许悔上一步
+
+        hideModal();
+        saveState();
+        renderFullBoard(false);
+        showToast('已退回上一步');
+        boardEl.focus();
+      }
+
+      function startNewGame() {
+        hideModal();
+        state.grid = createEmptyGrid();
+        state.score = 0;
+        state.won = false;
+        state.keepPlaying = false;
+        state.moveCount = 0;
+        state.undoSnapshot = null;
+
+        spawnRandomTile(state.grid);
+        spawnRandomTile(state.grid);
+        saveState();
+        renderFullBoard(true);
+        boardEl.focus();
+      }
+
+      /* ---------- 交互绑定：键盘 / 触摸 / 鼠标拖拽 ---------- */
+      window.addEventListener('keydown', function (e) {
+        if (activeModal === 'confirm-restart' && e.key === 'Escape') {
+          e.preventDefault();
+          hideModal();
+          return;
+        }
+        if (activeModal) return;
+
+        var keyMap = {
+          ArrowUp: 'up',
+          ArrowDown: 'down',
+          ArrowLeft: 'left',
+          ArrowRight: 'right',
+          w: 'up',
+          W: 'up',
+          s: 'down',
+          S: 'down',
+          a: 'left',
+          A: 'left',
+          d: 'right',
+          D: 'right'
+        };
+
+        if (keyMap[e.key]) {
+          e.preventDefault();
+          move(keyMap[e.key]);
+        } else if ((e.key === 'z' || e.key === 'Z') && !e.metaKey && !e.ctrlKey) {
+          if (state.undoSnapshot) {
+            e.preventDefault();
+            performUndo();
+          }
+        }
+      });
+
+      // 手机触摸滑动（锁住画面不跟着乱晃）
+      var touchStartX = 0;
+      var touchStartY = 0;
+      var touchActive = false;
+
+      boardEl.addEventListener(
+        'touchstart',
+        function (e) {
+          if (activeModal) return;
+          if (e.touches.length !== 1) {
+            touchActive = false;
+            return;
+          }
+          touchStartX = e.touches[0].clientX;
+          touchStartY = e.touches[0].clientY;
+          touchActive = true;
+        },
+        { passive: true }
+      );
+
+      boardEl.addEventListener(
+        'touchmove',
+        function (e) {
+          if (!touchActive || activeModal) return;
+          e.preventDefault();
+        },
+        { passive: false }
+      );
+
+      boardEl.addEventListener(
+        'touchend',
+        function (e) {
+          if (!touchActive || activeModal) return;
+          touchActive = false;
+          if (!e.changedTouches || e.changedTouches.length === 0) return;
+
+          var dx = e.changedTouches[0].clientX - touchStartX;
+          var dy = e.changedTouches[0].clientY - touchStartY;
+          var absX = Math.abs(dx);
+          var absY = Math.abs(dy);
+
+          if (Math.max(absX, absY) < 26) return;
+
+          if (absX > absY) {
+            move(dx > 0 ? 'right' : 'left');
+          } else {
+            move(dy > 0 ? 'down' : 'up');
+          }
+        },
+        { passive: true }
+      );
+
+      // 电脑鼠标顺手拖拽也支持
+      var mouseStartX = 0;
+      var mouseStartY = 0;
+      var mouseDragging = false;
+
+      boardEl.addEventListener('mousedown', function (e) {
+        if (activeModal || e.button !== 0) return;
+        mouseStartX = e.clientX;
+        mouseStartY = e.clientY;
+        mouseDragging = true;
+      });
+
+      window.addEventListener('mouseup', function (e) {
+        if (!mouseDragging) return;
+        mouseDragging = false;
+        if (activeModal) return;
+
+        var dx = e.clientX - mouseStartX;
+        var dy = e.clientY - mouseStartY;
+        var absX = Math.abs(dx);
+        var absY = Math.abs(dy);
+
+        if (Math.max(absX, absY) < 30) return;
+
+        if (absX > absY) {
+          move(dx > 0 ? 'right' : 'left');
+        } else {
+          move(dy > 0 ? 'down' : 'up');
+        }
+      });
+
+      btnUndo.addEventListener('click', function () {
+        performUndo();
+      });
+
+      btnRestart.addEventListener('click', function () {
+        var gameOver = !hasAvailableMoves(state.grid);
+        if (state.moveCount > 0 && !gameOver) {
+          showRestartConfirm();
+        } else {
+          startNewGame();
+          showToast('已开新局');
+        }
+      });
+
+      btnTheme.addEventListener('click', function () {
+        var current = document.documentElement.getAttribute('data-theme');
+        var next = current === 'dark' ? 'light' : 'dark';
+        applyTheme(next, true);
+        showToast(next === 'dark' ? '已切到护眼暗夜色' : '已切回经典暖纸色');
+      });
+
+      /* ---------- 初始化 ---------- */
+      initTheme();
+      if (loadState()) {
+        renderFullBoard(false);
+        if (!hasAvailableMoves(state.grid)) {
+          showGameOverModal();
+        } else if (state.won && !state.keepPlaying) {
+          showWinModal();
+        }
+      } else {
+        startNewGame();
+      }
+    })();
+  </script>
+</body>
+</html>
